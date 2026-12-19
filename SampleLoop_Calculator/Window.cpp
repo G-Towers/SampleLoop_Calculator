@@ -2,6 +2,10 @@
 
 #include "Window.h"
 
+#include <cerrno>
+#include <cctype>
+#include <cmath>
+#include <cstdlib>
 
 // Define global variables for linker to see them.
 HWND hGrpBxVolIn, hRlblVolCC, hInBxVol, hLlblSelTb, hComboBoxSelTb, hRlblEntID, hInBxEntID,
@@ -211,69 +215,103 @@ int Window::CalcLength(HWND hVol, HWND hID, HWND hLength, HWND hMsgBox)
 	GetWindowText(hVol, volText, 100);	// Retrieve the volume text.
 	GetWindowText(hID, idText, 100);	// Retrieve the ID text.
 
-	// Validate user input.
-	if (strcmp(volText, "") == 0 || strcmp(idText, "") == 0)
-	{
-		val = MessageBoxEx(hWnd, "You are missing input!\nPlease enter both volume and inside diameter.",
-			NULL, MB_OKCANCEL | MB_ICONERROR, NULL);
+	//// Validate user input.
+	// 
+	//if (strcmp(volText, "") == 0 || strcmp(idText, "") == 0)
+	//{
+	//	val = MessageBoxEx(hWnd, "You are missing input!\nPlease enter both volume and inside diameter.",
+	//		NULL, MB_OKCANCEL | MB_ICONERROR, NULL);
 
-		switch (val)
+	//	switch (val)
+	//	{
+	//	case IDCANCEL:
+	//		PostQuitMessage(0);
+	//		return 0;
+
+	//	case IDOK:
+	//		return 0;
+
+	//	}
+	//}
+
+	//for (size_t i = 0; i < strlen(volText); i++)
+	//{
+	//	if (!isdigit(volText[i]) && volText[i] != '.')
+	//	{
+	//		val = MessageBoxEx(hWnd, "Volume is not a valid number!\nPlease enter volume as a valid number."
+	//			"\nSee -- Help \\ Info-- for more information.",
+	//			NULL, MB_OKCANCEL | MB_ICONERROR, NULL);
+
+	//		switch (val)
+	//		{
+	//		case IDCANCEL:
+	//			PostQuitMessage(0);
+	//			return 0;
+
+	//		case IDOK:
+	//			return 0;
+
+	//		}
+	//	}
+	//}
+
+	//for (size_t i = 0; i < strlen(idText); i++)
+	//{
+	//	if (!isdigit(idText[i]) && idText[i] != '.')
+	//	{
+	//		val = MessageBoxEx(hWnd, "ID is not a valid number!\nPlease enter a valid number for inside diameter."
+	//			"\nSee -- Help \\ Info -- for more information.",
+	//			NULL, MB_OKCANCEL | MB_ICONERROR, NULL);
+
+	//		switch (val)
+	//		{
+	//		case IDCANCEL:
+	//			PostQuitMessage(0);
+	//			return 0;
+
+	//		case IDOK:
+	//			return 0;
+
+	//		}
+	//	}
+	//}
+
+	//// Convert  to double.
+	//volNum = strtod(volText, nullptr);
+	//idNum = strtod(idText, nullptr);
+
+	auto parsePositiveFinite = [](const char* text, double& value)
 		{
-		case IDCANCEL:
-			PostQuitMessage(0);
-			return 0;
+			char* end = nullptr;
+			errno = 0;
+			value = std::strtod(text, &end);
 
-		case IDOK:
-			return 0;
-
-		}
-	}
-
-	for (size_t i = 0; i < strlen(volText); i++)
-	{
-		if (!isdigit(volText[i]) && volText[i] != '.')
-		{
-			val = MessageBoxEx(hWnd, "Volume is not a valid number!\nPlease enter volume as a valid number."
-				"\nSee -- Help \\ Info-- for more information.",
-				NULL, MB_OKCANCEL | MB_ICONERROR, NULL);
-
-			switch (val)
+			if (end == text || errno == ERANGE || !std::isfinite(value))
 			{
-			case IDCANCEL:
-				PostQuitMessage(0);
-				return 0;
-
-			case IDOK:
-				return 0;
-
+				return false;
 			}
-		}
-	}
 
-	for (size_t i = 0; i < strlen(idText); i++)
-	{
-		if (!isdigit(idText[i]) && idText[i] != '.')
-		{
-			val = MessageBoxEx(hWnd, "ID is not a valid number!\nPlease enter a valid number for inside diameter."
-				"\nSee -- Help \\ Info -- for more information.",
-				NULL, MB_OKCANCEL | MB_ICONERROR, NULL);
-
-			switch (val)
+			while (*end != '\0' && std::isspace(static_cast<unsigned char>(*end)))
 			{
-			case IDCANCEL:
-				PostQuitMessage(0);
-				return 0;
-
-			case IDOK:
-				return 0;
-
+				++end;
 			}
-		}
+
+			return *end == '\0' && value > 0.0;
+		};
+
+	if (!parsePositiveFinite(volText, volNum))
+	{
+		MessageBox(hWnd, "Enter a valid volume greater than zero in cc.",
+			"Invalid volume", MB_OK | MB_ICONERROR);
+		return 0;
 	}
 
-	// Convert  to double.
-	volNum = strtod(volText, nullptr);
-	idNum = strtod(idText, nullptr);
+	if (!parsePositiveFinite(idText, idNum))
+	{
+		MessageBox(hWnd, "Enter a valid inside diameter greater than zero in inches.",
+			"Invalid inside diameter", MB_OK | MB_ICONERROR);
+		return 0;
+	}
 
 	// Call function to compute the length.
 	lengthNum = ComputeLength(volNum, idNum);
