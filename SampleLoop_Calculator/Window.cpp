@@ -280,6 +280,8 @@ int Window::CalcLength(HWND hVol, HWND hID, HWND hLength, HWND hMsgBox)
 	//volNum = strtod(volText, nullptr);
 	//idNum = strtod(idText, nullptr);
 
+	// [Begin] GPT-6 Luna
+	//
 	auto parsePositiveFinite = [](const char* text, double& value)
 		{
 			char* end = nullptr;
@@ -312,6 +314,9 @@ int Window::CalcLength(HWND hVol, HWND hID, HWND hLength, HWND hMsgBox)
 			"Invalid inside diameter", MB_OK | MB_ICONERROR);
 		return 0;
 	}
+
+	//
+	// [End] GPT-6 Luna
 
 	// Call function to compute the length.
 	lengthNum = ComputeLength(volNum, idNum);
